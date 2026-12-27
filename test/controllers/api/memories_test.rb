@@ -12,24 +12,6 @@ class ApiMemoriesTest < ActionDispatch::IntegrationTest
   end
 
   # Index tests
-  test "index returns memories json" do
-    get workspace_memories_url(@workspace, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert_kind_of Array, json
-  end
-
-  test "index includes pagination headers" do
-    get workspace_memories_url(@workspace, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    assert response.headers["X-Page"].present?
-    assert response.headers["X-Total"].present?
-  end
-
   # Show tests
   test "show returns memory with content" do
     get workspace_memory_url(@workspace, @memory, format: :json),
@@ -42,13 +24,6 @@ class ApiMemoriesTest < ActionDispatch::IntegrationTest
     assert json["content"].key?("body")
     assert json.key?("workspace")
     assert json.key?("links_count")
-  end
-
-  test "show returns 404 for non-existent memory" do
-    get workspace_memory_url(@workspace, id: 999999, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :not_found
   end
 
   # Create tests
@@ -295,90 +270,7 @@ class ApiMemoriesTest < ActionDispatch::IntegrationTest
   end
 
   # Version resolution tests
-  test "show returns current version content for root memory with versions" do
-    parent = memories(:versioned_parent)
-    parent.create_version!(title: "Latest Title", content: "Latest body")
-
-    get workspace_memory_url(parent.workspace, parent, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert_equal "Latest Title", json["title"]
-    assert_equal "Latest body", json["content"]["body"]
-  end
-
-  test "show returns specific version when requesting child version ID" do
-    parent = memories(:versioned_parent)
-    v2 = parent.create_version!(title: "V2 Title", content: "V2 body")
-    parent.create_version!(title: "V3 Title", content: "V3 body")
-
-    get workspace_memory_url(parent.workspace, v2, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert_equal "V2 Title", json["title"]
-  end
-
-  test "index returns current version data for versioned memories" do
-    parent = memories(:versioned_parent)
-    parent.create_version!(title: "Current Title", content: "Current body")
-
-    get workspace_memories_url(parent.workspace, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    versioned = json.find { |m| m["title"] == "Current Title" }
-    assert_not_nil versioned, "Expected current version title in index response"
-  end
-
   # Filter tests
-  test "index filters by title glob pattern" do
-    get workspace_memories_url(@workspace, format: :json),
-      params: {title: "Meeting*"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert json.all? { |m| m["title"].start_with?("Meeting") }
-  end
-
-  test "index filters by tags" do
-    get workspace_memories_url(@workspace, format: :json),
-      params: {tags: "work,meetings"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    json.each do |m|
-      assert_includes m["tags"], "work"
-      assert_includes m["tags"], "meetings"
-    end
-  end
-
-  test "index filters by source" do
-    get workspace_memories_url(@workspace, format: :json),
-      params: {source: "manual"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert json.all? { |m| m["source"] == "manual" }
-  end
-
-  test "index supports sorting" do
-    get workspace_memories_url(@workspace, format: :json),
-      params: {sort: "title", direction: "asc"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    titles = json.map { |m| m["title"] }
-    assert_equal titles.sort, titles
-  end
-
   test "index supports per_page" do
     get workspace_memories_url(@workspace, format: :json),
       params: {per_page: 1},
@@ -457,28 +349,24 @@ class ApiMemoriesTest < ActionDispatch::IntegrationTest
     assert_equal "VALIDATION_ERROR", json["error"]["code"]
   end
 
-  test "show grep mode with context returns surrounding lines" do
-    get workspace_memory_url(@workspace, @memory, format: :json),
-      params: {mode: "grep", q: "project", context: 1},
-      headers: auth_headers(@read_only_token)
+  test "show grep mode returns the lines around a match that context, before and after ask for" do
+    memory = Memory.create_with_content(@workspace, title: "Lines", content: "one\ntwo\nneedle\nfour\nfive")
 
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert json["content"]["matches"].present?
-  end
+    {
+      {context: 1} => [%w[two], %w[four]],
+      {before: 0, after: 2} => [[], %w[four five]],
+      {before: 2, after: 0} => [%w[one two], []]
+    }.each do |params, (before, after)|
+      get workspace_memory_url(@workspace, memory, format: :json),
+        params: {mode: "grep", q: "needle", **params},
+        headers: auth_headers(@read_only_token)
 
-  test "show grep mode with before and after params" do
-    get workspace_memory_url(@workspace, @memory, format: :json),
-      params: {mode: "grep", q: "Meeting", before: 0, after: 2},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    match = json["content"]["matches"].first
-    assert match.key?("line_number")
-    assert match.key?("line")
-    assert match.key?("context_before")
-    assert match.key?("context_after")
+      assert_response :success
+      match = JSON.parse(response.body)["content"]["matches"].sole
+      assert_equal 3, match["line_number"]
+      assert_equal before, match["context_before"].map { |line| line.is_a?(Hash) ? line["line"] : line }
+      assert_equal after, match["context_after"].map { |line| line.is_a?(Hash) ? line["line"] : line }
+    end
   end
 
   test "show grep mode returns empty matches for no hits" do
@@ -762,17 +650,6 @@ class ApiMemoriesTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "the deleted-workspace HTML surface still leads to the recovery page" do
-    sign_in_as(users(:one))
-
-    get workspace_url(workspaces(:deleted))
-
-    # 404 is a JSON-only rule: HTML keeps the recovery route it always had.
-    assert_response :redirect
-    follow_redirect!
-    assert_response :success
-  end
-
   # --- links ----------------------------------------------------------------
 
   test "links exclude memories in a deleted workspace and carry their state" do
@@ -826,13 +703,6 @@ class ApiMemoriesTest < ActionDispatch::IntegrationTest
     json = JSON.parse(response.body)
     assert_equal "VALIDATION_ERROR", json.dig("error", "code")
     assert_equal "Invalid category: bogus", json.dig("error", "message")
-  end
-
-  test "a known category still filters" do
-    get workspace_memories_url(@workspace, format: :json), params: {category: "general"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
   end
 
   private

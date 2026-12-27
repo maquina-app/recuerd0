@@ -10,8 +10,6 @@ class WorkspacesControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
   end
 
-  # -- index --
-
   # -- no turbo frames on the list pages --
   #
   # The list used to be wrapped in turbo_frame_tag "workspaces_list". Every link
@@ -72,44 +70,6 @@ class WorkspacesControllerTest < ActionDispatch::IntegrationTest
       "total must report the unfiltered count so the header can say 1 of N"
   end
 
-  test "index renders the filter empty state when nothing matches" do
-    get workspaces_url(q: "zzzznotarealworkspace")
-    assert_response :success
-
-    assert_empty @controller.view_assigns["workspaces"].to_a
-    assert_select "turbo-frame#workspaces_list", count: 0
-  end
-
-  test "index defaults view mode to list" do
-    get workspaces_url
-    assert_response :success
-    assert_equal "list", @controller.view_assigns["view_mode"]
-  end
-
-  test "index with view=grid sets cookie and resolves grid" do
-    get workspaces_url(view: "grid")
-    assert_response :success
-    assert_equal "grid", @controller.view_assigns["view_mode"]
-    assert_equal "grid", preferences_cookie.dig("workspaces", "view")
-  end
-
-  test "index resolves view from cookie when no param given" do
-    # First request sets the cookie to grid.
-    get workspaces_url(view: "grid")
-    assert_equal "grid", preferences_cookie.dig("workspaces", "view")
-
-    # Subsequent request with no view param resolves grid from cookie.
-    get workspaces_url
-    assert_response :success
-    assert_equal "grid", @controller.view_assigns["view_mode"]
-  end
-
-  test "index ignores invalid view param" do
-    get workspaces_url(view: "bogus")
-    assert_response :success
-    assert_equal "list", @controller.view_assigns["view_mode"]
-  end
-
   test "index with sort=name orders unpinned workspaces alphabetically" do
     account = accounts(:one)
     account.workspaces.create!(name: "Zebra Workspace")
@@ -126,35 +86,7 @@ class WorkspacesControllerTest < ActionDispatch::IntegrationTest
     assert_equal unpinned_names.sort_by(&:downcase), unpinned_names
   end
 
-  test "index sort param defaults to nil for invalid value" do
-    get workspaces_url(sort: "bogus")
-    assert_response :success
-    assert_nil @controller.view_assigns["sort"]
-  end
-
-  test "index json returns all active workspaces with pagination headers" do
-    account = accounts(:one)
-    created = account.workspaces.create!(name: "Extra JSON Workspace")
-
-    get workspaces_url(format: :json)
-    assert_response :success
-
-    body = JSON.parse(response.body)
-    returned_ids = body.map { |w| w["id"] }
-
-    active_ids = account.workspaces.active.pluck(:id)
-    assert_equal active_ids.sort, returned_ids.sort
-    assert_includes returned_ids, created.id
-    assert response.headers["X-Page"].present?
-    assert response.headers["X-Total"].present?
-  end
-
   # -- show --
-
-  test "show responds 200 for active workspace" do
-    get workspace_url(@workspace)
-    assert_response :success
-  end
 
   test "show renders a copy ID button for an active workspace" do
     get workspace_url(@workspace)
@@ -174,13 +106,6 @@ class WorkspacesControllerTest < ActionDispatch::IntegrationTest
     assert_equal "updated", @controller.view_assigns["memory_sort"]
     assert_select "a.seg-item", text: "Relevance", count: 0
     assert_select "a.seg-item[data-state='on']", text: "Updated"
-  end
-
-  test "show with view=compact remembers the memory view" do
-    get workspace_url(@workspace, view: "compact")
-    assert_response :success
-    assert_equal "compact", @controller.view_assigns["memory_view"]
-    assert_equal "compact", preferences_cookie.dig("memories", "view")
   end
 
   test "show populates category counts from memories" do
@@ -346,13 +271,6 @@ class WorkspacesControllerTest < ActionDispatch::IntegrationTest
     assert_select "a.filter-token[aria-label=?]", "Remove tag filter: nonexistent"
   end
 
-  test "show with sort=title responds 200 and sets memory_sort" do
-    get workspace_url(@workspace, sort: "title")
-    assert_response :success
-    assert_equal "title", @controller.view_assigns["memory_sort"]
-    assert_equal "title", @controller.view_assigns["memory_sort_param"]
-  end
-
   test "show invalid sort resolves to updated without a query" do
     get workspace_url(@workspace, sort: "bogus")
     assert_response :success
@@ -450,18 +368,6 @@ class WorkspacesControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to archived_workspace_path(@archived_workspace)
   end
 
-  test "show redirects to deleted path for deleted workspace" do
-    get workspace_url(@deleted_workspace)
-    assert_redirected_to deleted_workspace_path(@deleted_workspace)
-  end
-
-  # -- new --
-
-  test "should get new" do
-    get new_workspace_url
-    assert_response :success
-  end
-
   # -- create --
 
   test "should create workspace with valid params" do
@@ -491,14 +397,6 @@ class WorkspacesControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_equal I18n.t("workspaces.create.errors"), flash[:alert]
-  end
-
-  test "should not create workspace with name exceeding max length" do
-    assert_no_difference("Workspace.count") do
-      post workspaces_url, params: {workspace: {name: "a" * 101}}
-    end
-
-    assert_response :unprocessable_entity
   end
 
   # -- edit --

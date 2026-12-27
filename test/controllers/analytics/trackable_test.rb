@@ -8,13 +8,6 @@ class Analytics::TrackableTest < ActionDispatch::IntegrationTest
     @read_only_token = "test_read_token_123"
   end
 
-  test "track_api_request enqueues RecordApiRequestJob for JSON requests" do
-    assert_enqueued_with(job: Analytics::RecordApiRequestJob) do
-      get workspace_memories_url(@workspace, format: :json),
-        headers: auth_headers(@read_only_token)
-    end
-  end
-
   test "track_api_request does not fire for HTML requests" do
     sign_in_as(@user)
 

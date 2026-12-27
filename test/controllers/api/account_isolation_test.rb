@@ -142,6 +142,7 @@ class ApiAccountIsolationTest < ActionDispatch::IntegrationTest
   end
 
   test "search cannot reach another account" do
+    @memory.rebuild_search_index
     get search_url(format: :json, q: "notes", workspace_id: @workspace.id), headers: auth
     assert_response :not_found
     assert_not_found_body

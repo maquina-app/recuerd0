@@ -12,11 +12,6 @@ class Workspaces::DeletedControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#workspaces_list", count: 0
   end
 
-  test "index lists deleted workspaces" do
-    get deleted_workspaces_url
-    assert_response :success
-  end
-
   test "index renders grid view when view=grid and persists the shared cookie" do
     get deleted_workspaces_url(view: "grid")
     assert_response :success

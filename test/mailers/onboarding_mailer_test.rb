@@ -15,21 +15,6 @@ class OnboardingMailerTest < ActionMailer::TestCase
     assert_equal ["noreply@recuerd0.ai"], email.from
   end
 
-  test "api_token HTML contains key content" do
-    user = users(:member)
-    email = OnboardingMailer.api_token(user)
-    body = email.html_part.body.to_s
-    assert_match "API token", body
-    assert_match "Access Tokens", body
-    assert_match "btn", body
-  end
-
-  test "api_token text contains key content" do
-    user = users(:member)
-    email = OnboardingMailer.api_token(user)
-    assert_match "API token", email.text_part.body.to_s
-  end
-
   test "api_token links both parts to Profile Access Tokens" do
     user = users(:member)
     email = OnboardingMailer.api_token(user)

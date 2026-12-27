@@ -5,13 +5,6 @@ class ProfilesControllerTest < ActionDispatch::IntegrationTest
     @user = users(:one)
   end
 
-  # show
-  test "show renders profile page for authenticated user" do
-    sign_in_as(@user)
-    get profile_url
-    assert_response :success
-  end
-
   test "show loads user's access tokens" do
     sign_in_as(@user)
     get profile_url

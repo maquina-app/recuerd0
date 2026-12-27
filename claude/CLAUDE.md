@@ -149,7 +149,8 @@ View-level locale keys go in `config/locales/views/en.yml`. Partial key paths st
 
 ## Testing Gotchas
 
-- **`Foreign key violations found: memory_links` after `bin/ci`** is environment state, not a broken test. Its seed step leaves rows in the test database, and a run under 50 tests loads fixtures onto that file, which deletes the memories those rows point at. Run `bin/rails db:test:prepare`. `db:reset` does not help, because it re-seeds.
+- **Never swap `ActionController::Base.cache_store` in a test.** `rate_limit` keeps the store a controller had when it loaded, so a controller first loaded during the swap enforces its real limit for the rest of the run, and sign-ins start failing at random. Override the instance method instead, as `failed_token_throttle_test.rb` does.
+- **The test log is at `warn`.** Run with `LOG_LEVEL=debug` to see queries and requests in `log/test.log`.
 - **`check_box_tag` vs `f.check_box`**: only the form-builder version emits the paired hidden "0" field. A GET filter checkbox that must send *nothing* when unchecked (the search page's `include=obsolete`) has to be `check_box_tag`, or every unchecked submit carries `include=0`.
 - **`Workspaces::ContextResolver` prefers pins**: a test that wants the *recent* branch must clear pins first (`Pin.destroy_all`) — fixtures pin memories for `users(:one)`, so a freshly created memory never appears in the returned context otherwise.
 - **Two users in one integration test**: `sign_in_as` posts to `SessionsController#create`, which has `before_action :redirect_authenticated_user` — a second `sign_in_as` in the same test is silently redirected and you keep the FIRST user's session (and its response bodies/ETags). Always `delete session_url` before signing in as somebody else.

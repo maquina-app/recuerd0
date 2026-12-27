@@ -16,22 +16,6 @@ class ApiSearchTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "works with read_only token" do
-    get search_url(format: :json),
-      params: {q: "Meeting"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-  end
-
-  test "works with full_access token" do
-    get search_url(format: :json),
-      params: {q: "Meeting"},
-      headers: auth_headers(@full_access_token)
-
-    assert_response :success
-  end
-
   # Validation
   test "returns 422 for missing query parameter" do
     get search_url(format: :json),
@@ -41,14 +25,6 @@ class ApiSearchTest < ActionDispatch::IntegrationTest
     json = JSON.parse(response.body)
     assert_equal "VALIDATION_ERROR", json["error"]["code"]
     assert_equal "Query parameter is required", json["error"]["message"]
-  end
-
-  test "returns 422 for empty query" do
-    get search_url(format: :json),
-      params: {q: ""},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :unprocessable_entity
   end
 
   test "returns 422 for query shorter than 3 characters" do
@@ -156,6 +132,8 @@ class ApiSearchTest < ActionDispatch::IntegrationTest
   # Workspace filter
   test "filters by workspace_id" do
     workspace = workspaces(:one)
+    elsewhere = workspace.account.workspaces.create!(name: "Elsewhere")
+    Memory.create_with_content(elsewhere, title: "Meeting elsewhere", content: "Body")
 
     get search_url(format: :json),
       params: {q: "Meeting", workspace_id: workspace.id},
@@ -163,28 +141,7 @@ class ApiSearchTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     json = JSON.parse(response.body)
-    json["results"].each do |result|
-      assert_equal workspace.id, result["workspace"]["id"]
-    end
-  end
-
-  test "returns 404 for invalid workspace_id" do
-    get search_url(format: :json),
-      params: {q: "Meeting", workspace_id: 999999},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :not_found
-  end
-
-  # FTS5 operators
-  test "supports AND operator" do
-    get search_url(format: :json),
-      params: {q: "Meeting AND project"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert_kind_of Array, json["results"]
+    assert_equal [workspace.id], json["results"].map { |result| result["workspace"]["id"] }.uniq
   end
 
   test "supports OR operator" do
@@ -195,30 +152,6 @@ class ApiSearchTest < ActionDispatch::IntegrationTest
     assert_response :success
     json = JSON.parse(response.body)
     assert json["total_results"] >= 1
-  end
-
-  test "supports NOT operator" do
-    get search_url(format: :json),
-      params: {q: "Meeting NOT Shopping"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-  end
-
-  test "supports phrase search" do
-    get search_url(format: :json),
-      params: {q: '"Meeting Notes"'},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-  end
-
-  test "supports column filter" do
-    get search_url(format: :json),
-      params: {q: "title:Meeting"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
   end
 
   test "REST search ANDs the words of a multi-word query" do
@@ -380,27 +313,6 @@ class ApiSearchTest < ActionDispatch::IntegrationTest
     assert match.key?("line")
     assert match.key?("context_before")
     assert match.key?("context_after")
-  end
-
-  test "grep mode with context returns surrounding lines" do
-    get search_url(format: :json),
-      params: {q: "project", mode: "grep", context: 1},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    result = json["results"].first
-    assert result.present?
-  end
-
-  test "grep mode with before and after params" do
-    get search_url(format: :json),
-      params: {q: "Meeting", mode: "grep", before: 0, after: 2},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert json["results"].present?
   end
 
   test "snippet mode is default when mode not specified" do

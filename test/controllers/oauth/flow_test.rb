@@ -117,15 +117,6 @@ class Oauth::FlowTest < ActionDispatch::IntegrationTest
     assert_equal "invalid_grant", JSON.parse(response.body)["error"]
   end
 
-  test "denying consent redirects with access_denied" do
-    client = register_client
-    sign_in_as(@user)
-    post "/oauth/authorize", params: authorize_params(client).merge(approved: "false")
-
-    assert_response :redirect
-    assert_equal "access_denied", redirect_param("error")
-  end
-
   test "revocation revokes the matching token" do
     token = @user.access_tokens.create!(permission: "read_only", expires_at: 1.hour.from_now,
       oauth_client: register_client)

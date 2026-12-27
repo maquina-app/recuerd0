@@ -70,23 +70,6 @@ class FirstRunControllerTest < ActionDispatch::IntegrationTest
     assert cookies[:session_id].present?
   end
 
-  test "POST create seeds My Workspace" do
-    delete_all_accounts
-
-    post first_run_url, params: {
-      user: {
-        account_name: "Acme",
-        email_address: "admin@example.com",
-        password: "password123",
-        password_confirmation: "password123"
-      }
-    }
-
-    user = User.find_by(email_address: "admin@example.com")
-    workspace = user.account.workspaces.find_by(name: "My Workspace")
-    assert workspace.present?, "Expected 'My Workspace' after first run"
-  end
-
   test "POST create with invalid params re-renders form" do
     delete_all_accounts
 

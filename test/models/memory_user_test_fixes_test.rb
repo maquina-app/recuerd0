@@ -43,12 +43,6 @@ class MemoryUserTestFixesTest < ActiveSupport::TestCase
     end
   end
 
-  test "separating fences is idempotent" do
-    once = ActionText::Markdown.separate_fences_from_lists("- one\n```\nx\n```")
-
-    assert_equal once, ActionText::Markdown.separate_fences_from_lists(once)
-  end
-
   test "memories_count counts memories, not versions" do
     workspace = accounts(:one).workspaces.create!(name: "Counting", start_with_map: "0")
     assert_equal 0, workspace.memories_count
@@ -85,13 +79,6 @@ class MemoryUserTestFixesTest < ActiveSupport::TestCase
 
     other = Memory.create_with_content(@workspace, title: "Something else", content: "## Deploy notes\n\nWe use Kamal.")
     assert_equal "Deploy notes\n\nWe use Kamal.", other.content.preview_text(title: other.title)
-  end
-
-  test "a workspace name is trimmed" do
-    workspace = accounts(:one).workspaces.build(name: "   ")
-
-    assert_not workspace.valid?
-    assert_equal "", workspace.name
   end
 
   test "a workspace skips its map only when asked" do

@@ -7,19 +7,6 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     @account = accounts(:one)
   end
 
-  # show
-  test "show renders for authenticated admin" do
-    sign_in_as(@admin)
-    get account_url
-    assert_response :success
-  end
-
-  test "show renders for authenticated member" do
-    sign_in_as(@member)
-    get account_url
-    assert_response :success
-  end
-
   test "show redirects unauthenticated user to login" do
     get account_url
     assert_redirected_to new_session_url

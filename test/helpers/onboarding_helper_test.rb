@@ -66,6 +66,7 @@ class OnboardingHelperTest < ActionView::TestCase
       content: "Body",
       source: "manual"
     )
+    @user.access_tokens.create!(permission: "full_access").touch_last_used!
     teammate = @account.users.create!(
       email_address: "onboarding-helper-teammate@example.com",
       password: "password",

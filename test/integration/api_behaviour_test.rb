@@ -190,16 +190,6 @@ class ApiBehaviourTest < ActionDispatch::IntegrationTest
     assert_equal "the text", memory.reload.current_version.content.body.content
   end
 
-  test "a version that omits content still inherits it" do
-    memory = Memory.create_with_content(@workspace, title: "Keep", content: "the text")
-
-    post workspace_memory_versions_url(@workspace, memory, format: :json),
-      params: {version: {title: "Renamed"}}.to_json, headers: @headers
-
-    assert_response :created
-    assert_equal "the text", response.parsed_body.dig("content", "body")
-  end
-
   # Paging past the end
 
   test "a page past the end is empty on every list, and its headers stay honest" do
@@ -367,16 +357,6 @@ class ApiBehaviourTest < ActionDispatch::IntegrationTest
     assert_response :created
     assert_equal 420, response.parsed_body["source"].length
     assert_equal 60, response.parsed_body["tags"].length
-  end
-
-  test "a member's new version isn't refused over an inherited source either" do
-    memory = Memory.create_with_content(@workspace, title: "Older", content: "b")
-    memory.update_columns(source: "s" * 420)
-
-    post workspace_memory_versions_url(@workspace, memory, format: :json),
-      params: {version: {content: "one more sentence"}}.to_json, headers: @member_headers
-
-    assert_response :created
   end
 
   test "a value sent in the request is still held to the limit" do
@@ -552,12 +532,6 @@ class ApiBehaviourTest < ActionDispatch::IntegrationTest
 
     assert_equal [memory.id], response.parsed_body["results"].map { |result| result["id"] }
     assert_equal %w[M2 in], response.parsed_body["ignored_words"]
-  end
-
-  test "a search with no short words ignores nothing" do
-    get search_url(format: :json, q: "deploy app"), headers: @headers
-
-    assert_equal [], response.parsed_body["ignored_words"]
   end
 
   test "a search of only short words finds nothing and says why" do

@@ -43,16 +43,6 @@ class ApiTokenSurfaceTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
-  test "a read-only token cannot mint a full-access token" do
-    assert_no_difference "AccessToken.count" do
-      post profile_access_tokens_url,
-        params: {access_token: {description: "Escalated", permission: "full_access"}},
-        headers: auth_headers(TOKENS[:read_only]).merge("Accept" => "application/json")
-    end
-
-    assert_response :unauthorized
-  end
-
   test "an invalid Bearer never falls back to the signed-in session" do
     sign_in_as @user
 

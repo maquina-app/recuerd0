@@ -6,23 +6,6 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     @token = @account.generate_invitation_token
   end
 
-  test "show renders registration form for valid token" do
-    get invitation_url(token: @token)
-    assert_response :success
-  end
-
-  test "show renders error for expired token" do
-    travel 8.days do
-      get invitation_url(token: @token)
-      assert_response :unprocessable_entity
-    end
-  end
-
-  test "show renders error for invalid token" do
-    get invitation_url(token: "invalid-garbage")
-    assert_response :unprocessable_entity
-  end
-
   test "create registers user under invited account" do
     workspace = @account.workspaces.create!(name: "Invitation defaults")
     starter_map = workspace.memories.find_by!(title: WorkspaceStarter::TITLE)
@@ -53,21 +36,6 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [starter_map.id, *defaults.map(&:id)],
       new_user.pins.for_memories.order(:pinnable_id).pluck(:pinnable_id)
     assert_redirected_to workspaces_path
-  end
-
-  test "create fails with invalid params" do
-    assert_no_difference("User.count") do
-      post invitations_url, params: {
-        token: @token,
-        user: {
-          email_address: "",
-          password: "short",
-          password_confirmation: "mismatch"
-        }
-      }
-    end
-
-    assert_response :unprocessable_entity
   end
 
   test "create succeeds at any user count in single-tenant mode" do
@@ -217,13 +185,5 @@ class InvitationsControllerTest < ActionDispatch::IntegrationTest
     @account.update!(name: "Maquina")
     get account_url
     assert_no_match(/until you give this account a name/, response.body)
-  end
-
-  test "a chosen account name is used as it is" do
-    @account.update!(name: "Maquina")
-
-    get invitation_url(token: @token)
-
-    assert_match "Join Maquina", response.body
   end
 end

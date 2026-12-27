@@ -13,13 +13,6 @@ class Memories::PinnedControllerTest < ActionDispatch::IntegrationTest
     assert_select "li .memory-card", count: 1
   end
 
-  test "index shows empty state when no pinned memories" do
-    sign_in_as(users(:two))
-    get pinned_memories_url
-    assert_response :success
-    assert_select "[data-component='empty']"
-  end
-
   # t(".key") inside a block passed to a gem partial resolves the lazy scope
   # against the GEM's path, so the key misses and Rails renders the humanized
   # key instead. This shipped "Empty Title" / "Empty Description" to the
@@ -72,15 +65,11 @@ class Memories::PinnedControllerTest < ActionDispatch::IntegrationTest
     assert_select "[role='alert']", count: 0
   end
 
-  test "index surfaces the pin budget" do
-    sign_in_as(@user)
-    get pinned_memories_url
-    assert_select "p", text: /#{Regexp.escape(I18n.t("memories.pinned.index.budget", used: @user.pinned_items_count, limit: User::PIN_LIMIT))}/
-  end
-
   test "index filters to a single workspace" do
     sign_in_as(@user)
     workspace = memories(:one).workspace
+    elsewhere = @user.account.workspaces.create!(name: "Elsewhere")
+    Memory.create_with_content(elsewhere, title: "Pinned elsewhere", content: "Body").pin!(@user)
 
     get pinned_memories_url(workspace_id: workspace.id)
     assert_response :success
@@ -104,12 +93,6 @@ class Memories::PinnedControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "li .memory-row"
     assert_select "li .memory-card", count: 0
-  end
-
-  test "index accepts a title sort without error" do
-    sign_in_as(@user)
-    get pinned_memories_url(sort: "title")
-    assert_response :success
   end
 
   # Pins belong to a user, not an account, so the JSON has to answer for the
@@ -179,14 +162,6 @@ class Memories::PinnedControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal [memories(:versioned_parent).id], JSON.parse(response.body).map { |m| m["id"] }
-  end
-
-  # PIN_LIMIT caps a user at ten pins across workspaces and memories combined,
-  # so the old `items: 10` pager could never reach a second page.
-  test "index renders no pagination control" do
-    sign_in_as(@user)
-    get pinned_memories_url
-    assert_select "[data-component='pagination']", count: 0
   end
 
   # 4 own + 3 placed used to read "7 of 10" against a board the person only

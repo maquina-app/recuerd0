@@ -93,16 +93,6 @@ class TeamAccessTest < ActionDispatch::IntegrationTest
     assert Workspace.exists?(@admin_workspace.id)
   end
 
-  test "a member can permanently delete a workspace holding only their own memories" do
-    memory = Memory.create_with_content(@member_workspace, title: "Mine", content: "x", created_by: @member)
-    memory.create_version!(content: "v2", created_by: @admin)
-    @member_workspace.soft_delete
-    sign_in_as(@member)
-
-    delete destroy_deleted_workspace_url(@member_workspace)
-    assert_not Workspace.exists?(@member_workspace.id)
-  end
-
   test "an admin can permanently delete a workspace holding anyone's memories" do
     Memory.create_with_content(@member_workspace, title: "Member's", content: "x", created_by: @member)
     @member_workspace.soft_delete

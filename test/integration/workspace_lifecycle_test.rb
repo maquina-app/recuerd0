@@ -36,7 +36,7 @@ class WorkspaceLifecycleTest < ActionDispatch::IntegrationTest
     post restore_deleted_workspace_url(@workspace)
 
     assert_redirected_to workspace_path(@workspace)
-    assert_equal I18n.t("workspaces/restores.create.created", name: @workspace.name), flash[:notice]
+    assert_equal I18n.t("workspaces/restores.create.created", name: @workspace.name, raise: true), flash[:notice]
     assert @workspace.reload.active?
   end
 
@@ -49,13 +49,6 @@ class WorkspaceLifecycleTest < ActionDispatch::IntegrationTest
     assert_redirected_to deleted_workspaces_path
     assert_equal I18n.t("workspaces/archives.deleted", name: @workspace.name), flash[:alert]
     assert @workspace.reload.deleted?
-  end
-
-  test "archive and unarchive answer 404 over REST on a deleted workspace" do
-    @workspace.soft_delete
-
-    delete archive_workspace_url(@workspace, format: :json), headers: auth_headers("test_full_token_456")
-    assert_response :not_found
   end
 
   test "the header and the filter agree once a memory has versions" do

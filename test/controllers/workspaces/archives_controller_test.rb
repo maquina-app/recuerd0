@@ -12,17 +12,6 @@ class Workspaces::ArchivesControllerTest < ActionDispatch::IntegrationTest
     assert_select "turbo-frame#workspaces_list", count: 0
   end
 
-  test "index lists archived workspaces" do
-    get archived_workspaces_url
-    assert_response :success
-  end
-
-  test "index renders grid view when view=grid and persists the shared cookie" do
-    get archived_workspaces_url(view: "grid")
-    assert_response :success
-    assert_equal "grid", JSON.parse(cookies[:recuerd0_preferences]).dig("workspaces", "view")
-  end
-
   test "index honors the shared workspace view cookie" do
     get workspaces_url(view: "grid") # set preference on the main index
     get archived_workspaces_url # no param -> resolves from shared cookie

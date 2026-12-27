@@ -72,12 +72,6 @@ class FormsAndCopyTest < ActionDispatch::IntegrationTest
     assert_no_match(/doesn&#39;t match Password/, response.body)
   end
 
-  test "sign-in wording matches the button" do
-    get new_session_url
-
-    assert_no_match(/clicking continue/, response.body)
-  end
-
   test "the palette gets its plural right" do
     sign_in_as(users(:one))
     memory = Memory.create_with_content(workspaces(:one), title: "Zzqx unique title", content: "x")

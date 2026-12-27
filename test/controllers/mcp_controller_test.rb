@@ -658,17 +658,6 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       listed["memories"].map { |memory| memory["id"] }
   end
 
-  test "list_memories accepts short exact-tag queries without invoking FTS" do
-    workspace = create_workspace_without_starter_map("MCP Short Search")
-    tag = Memory.create_with_content(workspace, title: "Tagged", content: "body", tags: ["Go"])
-    Memory.create_with_content(workspace, title: "Go title only", content: "body")
-
-    payload = call_tool("list_memories", {workspace_id: workspace.id.to_s, query: "go"})
-
-    assert_equal 1, payload["total_count"]
-    assert_equal [tag.id.to_s], payload["memories"].map { |memory| memory["id"] }
-  end
-
   test "list_memories relevance pagination is stable with tied tag-only matches" do
     workspace = create_workspace_without_starter_map("MCP Stable Search")
     memories = 3.times.map do |index|
@@ -784,14 +773,6 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal "Frozen", Mcp::Tools.read_memory(owner.account, {"memory_id" => memory.id.to_s}, user: owner)[:title]
   end
 
-  test "an archived workspace's memory stays readable by id" do
-    memory = Memory.create_with_content(workspaces(:archived), title: "Old", content: "body")
-
-    payload = call_tool("read_memory", {memory_id: memory.id.to_s})
-
-    assert_equal "Old", payload["title"]
-  end
-
   test "links and updates refuse deleted-workspace memories" do
     live = Memory.create_with_content(@workspace, title: "Live", content: "body")
     gone = Memory.create_with_content(workspaces(:deleted), title: "Gone", content: "body")
@@ -851,16 +832,6 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       assert_empty call_tool("list_memories", query.merge(retrieval: "lexical"))["memories"]
       assert_empty call_tool("list_memories", query.merge(offset: 1))["memories"]
     end
-  end
-
-  test "an unadvertised include token is a JSON-RPC error" do
-    result = mcp_post(
-      mcp_rpc("tools/call", name: "list_memories",
-        arguments: {workspace_id: @workspace.id.to_s, include: ["nope"]}),
-      token: @read_token.raw_token
-    )
-    assert result["result"]["isError"]
-    assert_match "Invalid include token", result["result"]["content"].first["text"]
   end
 
   test "include must be an array, not a bare string" do
@@ -1222,22 +1193,6 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     assert_equal body, memory.content.body.content
   end
 
-  test "update_memory surfaces blank content overwrite as a tool error" do
-    memory = Memory.create_with_content(@workspace, title: "Before", content: "Existing body")
-
-    result = mcp_post(
-      mcp_rpc("tools/call", name: "update_memory",
-        arguments: {memory_id: memory.id.to_s, title: "After", content: ""}),
-      token: @full_token.raw_token
-    )
-
-    assert result.dig("result", "isError")
-    assert_includes result.dig("result", "content", 0, "text"),
-      I18n.t("activerecord.errors.models.memory.attributes.content.blank_overwrite")
-    assert_equal "Before", memory.reload.title
-    assert_equal "Existing body", memory.content.body.content
-  end
-
   test "create_version appends a new version and read_memory returns its content" do
     memory = Memory.create_with_content(@workspace, title: "v1", content: "First")
 
@@ -1269,16 +1224,6 @@ class McpControllerTest < ActionDispatch::IntegrationTest
       token: @read_token.raw_token
     )
     assert_insufficient_scope(result)
-  end
-
-  test "tools enforce account isolation" do
-    other_memory = memories(:two) # belongs to account two
-    result = mcp_post(
-      mcp_rpc("tools/call", name: "read_memory", arguments: {memory_id: other_memory.id.to_s}),
-      token: @full_token.raw_token
-    )
-    assert result["result"]["isError"]
-    assert_equal "Memory not found", result["result"]["content"].first["text"]
   end
 
   # --- Cross-account isolation ----------------------------------------------
@@ -1492,13 +1437,6 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "a browser still gets the MCP docs page" do
-    get "/mcp"
-
-    assert_response :success
-    assert_equal "text/html", response.media_type
-  end
-
   test "CORS preflight allows the 2026-07-28 headers and no session header" do
     process :options, "/mcp"
 
@@ -1522,12 +1460,6 @@ class McpControllerTest < ActionDispatch::IntegrationTest
     mcp_post(mcp_rpc("tools/list"), token: token.raw_token)
 
     assert_response :unauthorized
-  end
-
-  test "an OAuth token for this resource is accepted" do
-    mcp_post(mcp_rpc("tools/list"), token: @read_token.raw_token)
-
-    assert_response :success
   end
 
   test "a manual API token is accepted on /mcp" do

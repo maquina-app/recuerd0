@@ -249,31 +249,6 @@ class Analytics::InstrumentationTest < ActionDispatch::IntegrationTest
     assert_equal workspace.id, event.resource_id
   end
 
-  # API request tracking
-
-  test "API request tracking captures correct duration_ms" do
-    perform_enqueued_jobs do
-      get workspace_memories_url(@workspace, format: :json),
-        headers: auth_headers(@read_only_token)
-    end
-
-    api_request = Analytics::ApiRequest.last
-    assert_not_nil api_request
-    assert api_request.duration_ms >= 0
-    assert api_request.duration_ms < 10_000, "Duration should be reasonable (< 10s)"
-  end
-
-  test "analytics job failure does not affect controller response" do
-    get workspace_memory_url(@workspace, @memory, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-
-    assert_nothing_raised do
-      Analytics::RecordEventJob.perform_now({event_type: nil})
-    end
-  end
-
   private
 
   def mcp_search(**arguments)

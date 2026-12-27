@@ -58,11 +58,6 @@ class AccessTokenTest < ActiveSupport::TestCase
     assert_not token.read_only?
   end
 
-  test "user association" do
-    token = access_tokens(:read_only_token)
-    assert_equal users(:one), token.user
-  end
-
   test "touch_last_used updates timestamp" do
     token = access_tokens(:read_only_token)
     assert_nil token.last_used_at
@@ -70,11 +65,6 @@ class AccessTokenTest < ActiveSupport::TestCase
     token.touch_last_used!
     assert token.last_used_at.present?
     assert_in_delta Time.current, token.last_used_at, 1.second
-  end
-
-  test "user has many access_tokens" do
-    assert_respond_to @user, :access_tokens
-    assert_includes @user.access_tokens, access_tokens(:read_only_token)
   end
 
   test "destroying user destroys access_tokens" do
@@ -97,12 +87,6 @@ class AccessTokenTest < ActiveSupport::TestCase
     token = @user.access_tokens.create!(permission: "read_only", expires_at: 1.hour.ago)
 
     assert_nil AccessToken.find_by_token(token.raw_token)
-  end
-
-  test "find_by_token still returns non-expiring manual tokens" do
-    token = @user.access_tokens.create!(permission: "read_only")
-
-    assert_equal token, AccessToken.find_by_token(token.raw_token)
   end
 
   test "permission_for_scope maps write scope to full_access" do

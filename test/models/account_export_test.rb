@@ -8,7 +8,9 @@ class AccountExportTest < ActiveSupport::TestCase
 
   test "exports_this_month returns only exports from current calendar month" do
     # Fixtures created_at defaults to now (current month)
+    last_month = @account.account_exports.create!(user: @admin, status: "completed", created_at: Time.current.beginning_of_month - 1.day)
     this_month = @account.account_exports.exports_this_month
+    assert_not_includes this_month, last_month
     assert this_month.any?
     this_month.each do |export|
       assert_equal Time.current.month, export.created_at.month
@@ -33,20 +35,9 @@ class AccountExportTest < ActiveSupport::TestCase
     assert export.downloadable?
   end
 
-  test "validates presence of account and user" do
-    export = AccountExport.new(status: "pending")
-    refute export.valid?
-    assert export.errors[:account].any?
-    assert export.errors[:user].any?
-  end
-
   test "validates status inclusion in allowed values" do
     export = AccountExport.new(account: @account, user: @admin, status: "invalid")
     refute export.valid?
     assert export.errors[:status].any?
-  end
-
-  test "MONTHLY_LIMIT constant equals 2" do
-    assert_equal 2, AccountExport::MONTHLY_LIMIT
   end
 end

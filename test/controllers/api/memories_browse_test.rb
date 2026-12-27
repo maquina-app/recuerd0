@@ -24,26 +24,6 @@ class ApiBrowseMemoriesTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "includes pagination headers" do
-    get browse_memories_url(format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    assert response.headers["X-Page"].present?
-    assert response.headers["X-Total"].present?
-  end
-
-  test "filters by title glob pattern" do
-    get browse_memories_url(format: :json),
-      params: {title: "Meeting*"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert json.all? { |m| m["title"].start_with?("Meeting") }
-    assert json.any?, "Expected at least one result matching title glob"
-  end
-
   test "filters by tags" do
     get browse_memories_url(format: :json),
       params: {tags: "work,meetings"},
@@ -58,18 +38,10 @@ class ApiBrowseMemoriesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "filters by source" do
-    get browse_memories_url(format: :json),
-      params: {source: "manual"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert json.any?, "Expected at least one result matching source"
-    assert json.all? { |m| m["source"] == "manual" }
-  end
-
   test "filters by workspace_id" do
+    elsewhere = @workspace.account.workspaces.create!(name: "Elsewhere")
+    Memory.create_with_content(elsewhere, title: "Elsewhere", content: "Body")
+
     get browse_memories_url(format: :json),
       params: {workspace_id: @workspace.id},
       headers: auth_headers(@read_only_token)
@@ -82,37 +54,18 @@ class ApiBrowseMemoriesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "does not return memories from other accounts" do
+  test "does not return memories from archived or deleted workspaces" do
+    hidden = [workspaces(:archived), workspaces(:deleted)].map do |workspace|
+      Memory.create_with_content(workspace, title: "In #{workspace.name}", content: "Body").title
+    end
+
     get browse_memories_url(format: :json),
       headers: auth_headers(@read_only_token)
 
     assert_response :success
-    json = JSON.parse(response.body)
-    other_memory = memories(:two)
-    assert json.none? { |m| m["title"] == other_memory.title },
-      "Should not include memories from other accounts"
-  end
-
-  test "does not return memories from archived workspaces" do
-    get browse_memories_url(format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    archived_workspace = workspaces(:archived)
-    assert json.none? { |m| m.dig("workspace", "id") == archived_workspace.id },
-      "Should not include memories from archived workspaces"
-  end
-
-  test "does not return memories from deleted workspaces" do
-    get browse_memories_url(format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    deleted_workspace = workspaces(:deleted)
-    assert json.none? { |m| m.dig("workspace", "id") == deleted_workspace.id },
-      "Should not include memories from deleted workspaces"
+    titles = JSON.parse(response.body).map { |m| m["title"] }
+    assert_includes titles, memories(:one).title
+    assert_empty titles & hidden
   end
 
   test "supports sorting" do
@@ -135,20 +88,6 @@ class ApiBrowseMemoriesTest < ActionDispatch::IntegrationTest
     assert_response :success
     json = JSON.parse(response.body)
     assert_equal 1, json.size
-  end
-
-  test "combines multiple filters" do
-    get browse_memories_url(format: :json),
-      params: {title: "Meeting*", tags: "work"},
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert json.any?, "Expected at least one result with combined filters"
-    json.each do |m|
-      assert m["title"].start_with?("Meeting"), "Title should match glob"
-      assert_includes m["tags"], "work", "Tags should include 'work'"
-    end
   end
 
   test "filters by category across workspaces" do

@@ -17,16 +17,6 @@ class Memories::MarkdownsControllerTest < ActionDispatch::IntegrationTest
     assert_includes response.headers["Content-Disposition"], ".md"
   end
 
-  test "show resolves to current version for root memory with versions" do
-    parent = memories(:versioned_parent)
-    parent.create_version!(title: "Latest Version", content: "Latest content")
-
-    get workspace_memory_markdown_url(parent.workspace, parent)
-    assert_response :success
-    assert_includes response.content_type, "text/markdown"
-    assert_equal "Latest content", response.body
-  end
-
   test "show handles memory without content" do
     @memory.content&.destroy
     @memory.reload

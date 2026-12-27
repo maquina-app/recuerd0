@@ -1,6 +1,8 @@
 require "test_helper"
 
 class Accounts::ExportCleanupJobTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @account = accounts(:one)
     @admin = users(:one)
@@ -20,9 +22,10 @@ class Accounts::ExportCleanupJobTest < ActiveSupport::TestCase
       content_type: "application/zip"
     )
 
-    Accounts::ExportCleanupJob.perform_now
+    perform_enqueued_jobs { Accounts::ExportCleanupJob.perform_now }
 
     assert_nil AccountExport.find_by(id: export.id), "Expired export should be destroyed"
+    assert_not ActiveStorage::Blob.service.exist?(export.archive.key), "Its file should be gone too"
   end
 
   test "cleanup destroys failed exports older than 1 day" do

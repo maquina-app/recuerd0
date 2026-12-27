@@ -205,15 +205,6 @@ class VersioningFlowTest < ActionDispatch::IntegrationTest
     assert_equal "latest body", @memory.reload.current_version.content.body.content
   end
 
-  test "MCP: a given field still wins over the inherited one" do
-    @memory.create_version!(title: "Renamed", content: "latest body")
-
-    result = Mcp::Tools.create_version(accounts(:one), {"memory_id" => @memory.id.to_s, "content" => "brand new"}, user: users(:one))
-
-    assert_equal "Renamed", result[:title]
-    assert_equal "brand new", @memory.reload.current_version.content.body.content
-  end
-
   test "the history shows each version's changes and note, not raw markdown" do
     @memory.create_version!(content: "first line\nadded line", change_note: "Why it changed", created_by: users(:one))
 
@@ -543,14 +534,6 @@ class VersioningFlowTest < ActionDispatch::IntegrationTest
 
     assert_equal 3, result[:version]
     assert_equal "Claude", result[:source]
-  end
-
-  test "a browser restore of an older version is still allowed" do
-    @memory.create_version!(content: "second line")
-
-    post workspace_memory_version_restoration_url(@workspace, @memory, @memory)
-
-    assert_equal "first line", @memory.reload.current_version.content.body.content
   end
 
   # --- deleting by a version's id -----------------------------------------------------

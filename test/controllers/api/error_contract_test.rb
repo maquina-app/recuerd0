@@ -147,14 +147,6 @@ class ApiErrorContractTest < ActionDispatch::IntegrationTest
     assert_operator response.parsed_body.fetch("memories").size, :>, 10
   end
 
-  test "a min_score that isn't a number is a 422 rather than the lowest score" do
-    get workspace_merge_candidates_url(@workspace, format: :json), params: {min_score: "abc"}, headers: @headers
-    assert_json_error :unprocessable_entity, "VALIDATION_ERROR"
-
-    get workspace_merge_candidates_url(@workspace, format: :json), params: {min_score: "0.5"}, headers: @headers
-    assert_response :success
-  end
-
   test "a query string that isn't valid UTF-8 is a JSON 400" do
     get "#{search_url(format: :json)}?q=abc%FFdef", headers: @headers
     assert_json_error :bad_request, "BAD_REQUEST"

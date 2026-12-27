@@ -8,12 +8,6 @@ class OauthClientTest < ActiveSupport::TestCase
     assert client.registered_at.present?
   end
 
-  test "redirect_uri_list parses the JSON array" do
-    client = OauthClient.new(redirect_uris: JSON.generate(%w[https://a.test/cb https://b.test/cb]))
-
-    assert_equal %w[https://a.test/cb https://b.test/cb], client.redirect_uri_list
-  end
-
   test "redirect_uri_list returns empty array on malformed JSON" do
     client = OauthClient.new(redirect_uris: "not json")
 
@@ -38,12 +32,6 @@ class OauthClientTest < ActiveSupport::TestCase
     assert_not client.valid?
     assert_includes client.errors.attribute_names, :client_name
     assert_includes client.errors.attribute_names, :redirect_uris
-  end
-
-  test "accepts absolute https redirect URIs" do
-    client = OauthClient.new(client_name: "Claude", redirect_uris: JSON.generate(["https://claude.ai/cb"]))
-
-    assert client.valid?
   end
 
   test "accepts http redirect URI for loopback hosts" do

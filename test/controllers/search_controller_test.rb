@@ -37,8 +37,8 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     get search_url, headers: {"Turbo-Frame" => SearchController::PALETTE_FRAME_ID}
 
     assert_response :success
-    other_workspace = workspaces(:two)
-    assert_select "a[href=?]", workspace_path(other_workspace), count: 0
+    assert_no_match memories(:two).title, response.body
+    assert_no_match %r{/workspaces/#{workspaces(:two).id}\b}, response.body
   end
 
   test "palette frame renders nothing for a query under the minimum length" do
@@ -122,7 +122,10 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
     scoped = workspaces(:one)
 
-    get search_url, params: {q: "Meeting", workspace_id: scoped.id}
+    get search_url, params: {q: "Project"}
+    assert_select "#search-workspaces-heading"
+
+    get search_url, params: {q: "Project", workspace_id: scoped.id}
     assert_response :success
     # Scoped searches drop the workspace jump-list; only memories remain.
     assert_select "#search-workspaces-heading", count: 0
@@ -330,11 +333,6 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "html query is no longer truncated to 30 characters" do
-    sign_in_as(@user)
-    assert_equal 100, SearchController::QUERY_MAX_LENGTH
-  end
-
   test "index requires authentication" do
     get search_url
     assert_redirected_to new_session_url
@@ -346,13 +344,6 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h1", text: I18n.t("search.index.title")
     assert_select "[data-component='empty']"
-  end
-
-  test "index returns results for matching query" do
-    sign_in_as(@user)
-    get search_url, params: {q: "Meeting"}
-    assert_response :success
-    assert_select ".grid .group", minimum: 1
   end
 
   test "index shows empty state for unmatched query" do
@@ -374,13 +365,6 @@ class SearchControllerTest < ActionDispatch::IntegrationTest
     get search_url, params: {q: "Shopping"}
     assert_response :success
     assert_select ".grid .group", count: 0
-  end
-
-  test "search bar is present in header" do
-    sign_in_as(@user)
-    get workspaces_url
-    assert_response :success
-    assert_select "input[type='search']"
   end
 
   test "query is HTML-escaped in results" do

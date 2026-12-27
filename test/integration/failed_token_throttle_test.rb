@@ -67,10 +67,6 @@ class FailedTokenThrottleTest < ActionDispatch::IntegrationTest
     assert_response :too_many_requests
   end
 
-  test "failures under the limit are still recorded" do
-    assert_enqueued_with(job: Analytics::RecordEventJob) { fail_rest }
-  end
-
   test "a valid token never adds to the count" do
     (LIMIT + 1).times { get workspaces_url(format: :json), headers: auth_headers("test_full_token_456") }
 

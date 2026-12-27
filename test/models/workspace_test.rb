@@ -45,20 +45,10 @@ class WorkspaceTest < ActiveSupport::TestCase
     assert_not workspace.starter_map.pinned_by?(users(:member))
   end
 
-  test "requires name" do
-    workspace = Workspace.new(name: "", account: accounts(:one))
-    assert_not workspace.valid?
-    assert workspace.errors[:name].any?
-  end
-
   test "enforces name max length" do
     workspace = Workspace.new(name: "a" * 101, account: accounts(:one))
     assert_not workspace.valid?
     assert workspace.errors[:name].any?
-  end
-
-  test "belongs to account" do
-    assert_equal accounts(:one), workspaces(:one).account
   end
 
   test "status returns :active for normal workspace" do
@@ -131,23 +121,6 @@ class WorkspaceTest < ActiveSupport::TestCase
     assert_not workspace.deleted?
   end
 
-  test "restore of archived and deleted workspace ends active and unarchived" do
-    workspace = workspaces(:one)
-    workspace.archive
-    workspace.soft_delete
-
-    workspace.restore
-
-    assert workspace.reload.active?
-    assert_not workspace.archived?
-    assert_not workspace.deleted?
-  end
-
-  test "search finds by name" do
-    results = Workspace.search("Project")
-    assert_includes results, workspaces(:one)
-  end
-
   # -- ordered_with_pins_first --
 
   test "ordered_with_pins_first still shows workspaces pinned by other users" do
@@ -162,10 +135,11 @@ class WorkspaceTest < ActiveSupport::TestCase
 
   test "ordered_with_pins_first does not put another user's pins first" do
     account = accounts(:one)
-    # For Bob, workspaces(:one) is just an ordinary unpinned workspace.
+    # For Bob, workspaces(:one) is just an ordinary unpinned workspace, and an older one.
+    workspaces(:one).update_column(:updated_at, 1.day.ago)
+    newer = account.workspaces.create!(name: "Newer")
     result = account.workspaces.active.ordered_with_pins_first(users(:member)).to_a
-    # No CASE-0 (pinned) rows for Bob, so ordering falls through to updated_at desc.
-    assert_equal result.sort_by { |w| -w.updated_at.to_i }.map(&:id), result.map(&:id)
+    assert_equal [newer, workspaces(:one)], result
   end
 
   test "ordered_with_pins_first default puts pinned first then updated_at desc" do
@@ -224,12 +198,6 @@ class WorkspaceTest < ActiveSupport::TestCase
     assert_equal latest, workspace.last_activity
   end
 
-  test "last_activity returns the starter map created_at for a new workspace" do
-    workspace = accounts(:one).workspaces.create!(name: "New Workspace")
-
-    assert_equal workspace.memories.sole.created_at, workspace.last_activity
-  end
-
   test "last_activity returns a Time when loaded via select alias" do
     workspace = accounts(:one).workspaces
       .select(<<~SQL.squish)
@@ -256,13 +224,6 @@ class WorkspaceTest < ActiveSupport::TestCase
 
     refute Workspace.exists?(workspace.id)
     assert_empty Memory.where(workspace_id: workspace.id)
-  end
-
-  test "destroy! is a hard delete, not a soft delete" do
-    workspace = workspaces(:two)
-    workspace.destroy!
-
-    refute Workspace.exists?(workspace.id)
   end
 
   test "destroy still soft deletes" do

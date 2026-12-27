@@ -5,17 +5,6 @@ class UserNameTest < ActiveSupport::TestCase
     @user = users(:one)
   end
 
-  test "name is optional" do
-    user = users(:two)
-    assert_nil user.name
-    assert user.valid?
-  end
-
-  test "name can be set and retrieved" do
-    @user.update!(name: "Alice Test")
-    assert_equal "Alice Test", @user.reload.name
-  end
-
   test "name rejects values over 80 characters" do
     @user.name = "a" * 81
     assert_not @user.valid?

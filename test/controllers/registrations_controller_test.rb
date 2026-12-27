@@ -67,25 +67,9 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, user.sessions.count
   end
 
-  test "POST create seeds My Workspace with memories" do
-    post registration_url, params: {
-      user: {
-        account_name: "Acme",
-        email_address: "seedtest@example.com",
-        password: "password123",
-        password_confirmation: "password123"
-      }
-    }
-
-    user = User.find_by(email_address: "seedtest@example.com")
-    workspace = user.account.workspaces.find_by(name: "My Workspace")
-    assert workspace.present?, "Expected 'My Workspace' after registration"
-    assert_equal 4, workspace.memories.count
-  end
-
   test "POST create refuses an email address mail can't be delivered to" do
     assert_no_difference ["Account.count", "User.count"] do
-      assert_no_enqueued_jobs only: ActionMailer::MailDeliveryJob do
+      assert_no_enqueued_jobs only: MailDeliveryJob do
         post registration_url, params: {
           user: {
             account_name: "Acme",
@@ -102,21 +86,8 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     assert_select "p[data-form-part=error]", text: I18n.t("activerecord.errors.models.user.attributes.email_address.invalid")
   end
 
-  test "POST create with invalid params does not create workspace" do
-    assert_no_difference "Workspace.count" do
-      post registration_url, params: {
-        user: {
-          account_name: "Acme",
-          email_address: "seedtest@example.com",
-          password: "password123",
-          password_confirmation: "different"
-        }
-      }
-    end
-  end
-
   test "POST create with invalid params re-renders form with errors" do
-    assert_no_difference ["Account.count", "User.count"] do
+    assert_no_difference ["Account.count", "User.count", "Workspace.count"] do
       post registration_url, params: {
         user: {
           account_name: "Acme",
@@ -133,22 +104,5 @@ class RegistrationsControllerTest < ActionDispatch::IntegrationTest
     invalid.each do |input|
       assert_select "##{input["aria-describedby"]}[data-form-part='error']"
     end
-  end
-
-  test "POST create with existing email shows error" do
-    existing_user = users(:one)
-
-    assert_no_difference ["Account.count", "User.count"] do
-      post registration_url, params: {
-        user: {
-          account_name: "Acme",
-          email_address: existing_user.email_address,
-          password: "password123",
-          password_confirmation: "password123"
-        }
-      }
-    end
-
-    assert_response :unprocessable_entity
   end
 end

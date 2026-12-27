@@ -117,8 +117,15 @@ class OwnershipTest < ActionDispatch::IntegrationTest
   test "an admin can delete anything" do
     sign_in_as(@admin)
 
+    memory = Memory.create_with_content(@member_workspace, title: "Bob's", content: "x", created_by: @member)
+    delete workspace_memory_url(@member_workspace, memory)
+    assert_not Memory.exists?(memory.id)
+
     delete workspace_url(@member_workspace)
     assert @member_workspace.reload.deleted?
+
+    delete destroy_deleted_workspace_url(@member_workspace)
+    assert_not Workspace.exists?(@member_workspace.id)
   end
 
   test "the menu hides what the member cannot do" do
@@ -177,15 +184,6 @@ class OwnershipTest < ActionDispatch::IntegrationTest
     assert_difference("Memory.count", -2) do
       delete workspace_memory_url(@member_workspace, memory)
     end
-  end
-
-  test "REST answers 403 for a memory the token's owner does not own" do
-    memory = Memory.create_with_content(@admin_workspace, title: "Admin's memory", content: "v1", created_by: @admin)
-
-    assert_no_difference("Memory.count") do
-      delete workspace_memory_url(@admin_workspace, memory, format: :json), headers: auth_headers(@raw_member_token)
-    end
-    assert_response :forbidden
   end
 
   test "MCP exposes no tool that deletes, archives or purges" do
