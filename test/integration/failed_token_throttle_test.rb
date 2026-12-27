@@ -9,13 +9,16 @@ class FailedTokenThrottleTest < ActionDispatch::IntegrationTest
   LIMIT = Authentication::FAILED_TOKEN_LIMIT
 
   setup do
-    @original_store = ActionController::Base.cache_store
-    ActionController::Base.cache_store = ActiveSupport::Cache::MemoryStore.new
+    # Swap the store on instances only. rate_limit keeps the class-level store from the
+    # moment a controller loads, so a controller first loaded in here would go on
+    # enforcing its real limit for the rest of the worker's tests.
+    store = ActiveSupport::Cache::MemoryStore.new
+    ActionController::Base.define_method(:cache_store) { store }
     @workspace = workspaces(:one)
   end
 
   teardown do
-    ActionController::Base.cache_store = @original_store
+    ActionController::Base.remove_method(:cache_store)
   end
 
   test "REST answers 401 up to the limit, then 429" do
