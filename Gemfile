@@ -47,6 +47,9 @@ gem "rouge", "~> 4.5"
 gem "pagy", "~> 9.3"
 gem "maquina-components", "~> 0.7"
 gem "informers", "~> 1.3"
+# informers' dependency. 0.7.0 doesn't compile on Ruby 4.1 and this commit does: drop the line once a
+# later release is out [https://github.com/ankane/tokenizers-ruby/issues/38]
+gem "tokenizers", github: "ankane/tokenizers-ruby", ref: "89817b53"
 gem "rubyzip", "~> 3.0", require: "zip"
 
 group :development, :test do
@@ -59,9 +62,6 @@ group :development, :test do
   # Static analysis for security vulnerabilities [https://brakemanscanner.org/]
   gem "brakeman", require: false
 
-  # Executable architecture contract [https://github.com/basecamp/archspec]
-  gem "archspec", require: false
-
   # Omakase Ruby styling [https://github.com/rails/rubocop-rails-omakase/]
 
   # Pin minitest to v5: minitest 6 drops minitest/mock (now the separate
@@ -70,6 +70,10 @@ group :development, :test do
 end
 
 group :development do
+  # Executable architecture contract [https://github.com/basecamp/archspec]. Not in the test group, which the
+  # production image installs: its rubydex compiles from source on Ruby 4.1 and leaves 500 MB behind.
+  gem "archspec", require: false
+
   gem "letter_opener"
   # gem "log_bench"
   # gem "reactionview"
