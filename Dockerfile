@@ -32,7 +32,7 @@ FROM base AS build
 
 # Install packages needed to build gems
 RUN apt-get update -qq && \
-    apt-get install --no-install-recommends -y build-essential git libclang-dev libyaml-dev pkg-config && \
+    apt-get install --no-install-recommends -y build-essential git libclang-dev libssl-dev libyaml-dev pkg-config && \
     rm -rf /var/lib/apt/lists /var/cache/apt/archives
 
 # Rust, with libclang above, compiles tokenizers: its ready-made builds stop at Ruby 4.0. Remove both
