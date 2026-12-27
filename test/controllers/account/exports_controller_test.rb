@@ -81,9 +81,15 @@ class Account::ExportsControllerTest < ActionDispatch::IntegrationTest
       completed_at: 10.days.ago,
       expires_at: 2.days.ago
     )
+    export.archive.attach(
+      io: StringIO.new("fake zip data"),
+      filename: "test-export.zip",
+      content_type: "application/zip"
+    )
 
     get account_export_url(export)
     assert_redirected_to account_path
+    assert_equal I18n.t("account.exports.show.expired", raise: true), flash[:alert]
   end
 
   test "show rejects non-admin users" do

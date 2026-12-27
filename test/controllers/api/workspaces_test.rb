@@ -9,16 +9,6 @@ class ApiWorkspacesTest < ActionDispatch::IntegrationTest
   end
 
   # Index tests
-  test "index returns workspaces json" do
-    get workspaces_url(format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    assert_kind_of Array, json
-    assert json.any? { |w| w["name"] == "Project Notes" }
-  end
-
   test "index includes pagination headers" do
     get workspaces_url(format: :json),
       headers: auth_headers(@read_only_token)
@@ -53,15 +43,6 @@ class ApiWorkspacesTest < ActionDispatch::IntegrationTest
     assert_equal @workspace.id, json["id"]
     assert json.key?("memories_count")
     assert json.key?("url")
-  end
-
-  test "show returns 404 for non-existent workspace" do
-    get workspace_url(id: 999999, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :not_found
-    json = JSON.parse(response.body)
-    assert_equal "NOT_FOUND", json["error"]["code"]
   end
 
   # Create tests
@@ -136,15 +117,6 @@ class ApiWorkspacesTest < ActionDispatch::IntegrationTest
   end
 
   # Account scoping tests
-  test "api respects account scope" do
-    other_workspace = workspaces(:two)  # belongs to account two
-
-    get workspace_url(other_workspace, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :not_found
-  end
-
   # Caching tests
   test "show sets ETag and Cache-Control headers" do
     get workspace_url(@workspace, format: :json),

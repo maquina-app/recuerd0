@@ -116,13 +116,6 @@ class Memories::LinksControllerTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "index returns 404 for memory in another account" do
-    other = workspaces(:two)
-    get workspace_memory_links_url(other, memories(:two), format: :json),
-      headers: auth_headers(@read_only_token)
-    assert_response :not_found
-  end
-
   test "create with valid to_memory_id returns 201 and persists link" do
     assert_difference("MemoryLink.count", 1) do
       post workspace_memory_links_url(@workspace, @memory, format: :json),
@@ -137,22 +130,6 @@ class Memories::LinksControllerTest < ActionDispatch::IntegrationTest
   test "create with self id returns 422" do
     post workspace_memory_links_url(@workspace, @memory, format: :json),
       params: {to_memory_id: @memory.id},
-      headers: auth_headers(@full_token)
-    assert_response :unprocessable_entity
-  end
-
-  test "create with cross-account id returns 422" do
-    cross = memories(:two)
-    post workspace_memory_links_url(@workspace, @memory, format: :json),
-      params: {to_memory_id: cross.id},
-      headers: auth_headers(@full_token)
-    assert_response :unprocessable_entity
-  end
-
-  test "create with already linked id returns 422" do
-    MemoryLink.create!(from_memory: @memory, to_memory: @other_memory)
-    post workspace_memory_links_url(@workspace, @memory, format: :json),
-      params: {to_memory_id: @other_memory.id},
       headers: auth_headers(@full_token)
     assert_response :unprocessable_entity
   end

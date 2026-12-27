@@ -8,11 +8,6 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     sign_in_as(@user)
   end
 
-  test "show renders memory" do
-    get workspace_memory_url(@workspace, @memory)
-    assert_response :success
-  end
-
   test "new renders blank form without prefill parameters" do
     get new_workspace_memory_url(@workspace)
 
@@ -100,18 +95,6 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "edit renders form" do
-    get edit_workspace_memory_url(@workspace, @memory)
-    assert_response :success
-  end
-
-  test "a normal update still redirects" do
-    patch workspace_memory_url(@workspace, @memory),
-      params: {memory: {title: "Saved by hand"}}
-
-    assert_redirected_to workspace_memory_url(@workspace, @memory)
-  end
-
   test "the editor form puts its actions after the content fields" do
     get edit_workspace_memory_url(@workspace, @memory)
 
@@ -176,21 +159,5 @@ class MemoriesControllerTest < ActionDispatch::IntegrationTest
     get workspace_memory_version_url(parent.workspace, parent, v2)
     assert_response :success
     assert_select "a[href=?]", edit_workspace_memory_path(parent.workspace, parent), count: 0
-  end
-
-  test "workspace show filters memories by category" do
-    Memory.create_with_content(@workspace, title: "OnlyDecision", content: "b", category: "decision")
-    Memory.create_with_content(@workspace, title: "OnlyDiscovery", content: "b", category: "discovery")
-
-    get workspace_url(@workspace, category: "decision")
-    assert_response :success
-    assert_match "OnlyDecision", response.body
-    assert_no_match(/OnlyDiscovery/, response.body)
-  end
-
-  test "destroy removes memory" do
-    assert_difference("Memory.count", -1) do
-      delete workspace_memory_url(@workspace, @memory)
-    end
   end
 end

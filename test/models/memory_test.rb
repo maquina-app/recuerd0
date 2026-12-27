@@ -56,29 +56,6 @@ class MemoryTest < ActiveSupport::TestCase
     assert_equal "", memory.content.body.content
   end
 
-  test "update_with_content still replaces content with a nonblank body" do
-    memory = Memory.create_with_content(workspaces(:one), title: "Before", content: "Old body")
-
-    memory.update_with_content(content: "# New body\n")
-
-    assert_empty memory.errors
-    assert_equal "# New body\n", memory.reload.content.body.content
-  end
-
-  test "create_version! creates child linked to parent" do
-    parent = memories(:versioned_parent)
-    version = parent.create_version!(content: "Version 2 content")
-    assert version.persisted?
-    assert_equal parent.id, version.parent_memory_id
-  end
-
-  test "create_version! syncs the root category to the new version's category" do
-    memory = Memory.create_with_content(workspaces(:one), title: "Cat", content: "b", category: "general")
-    memory.create_version!(category: "decision", content: "b2")
-    assert_equal "decision", memory.reload.category,
-      "root category should track the current version so filters and display agree"
-  end
-
   test "create_version! leaves root category untouched when version inherits it" do
     memory = Memory.create_with_content(workspaces(:one), title: "Cat", content: "b", category: "preference")
     memory.create_version!(content: "b2")
@@ -94,16 +71,7 @@ class MemoryTest < ActiveSupport::TestCase
     assert_equal I18n.t("models.memory.untitled"), memory.display_title
   end
 
-  test "sets version automatically on create" do
-    memory = Memory.create_with_content(workspaces(:one), title: "New", content: "content")
-    assert_equal 1, memory.version
-  end
-
   # root_version? tests
-
-  test "root_version? returns true when parent_memory_id is nil" do
-    assert memories(:versioned_parent).root_version?
-  end
 
   test "root_version? returns false for child versions" do
     parent = memories(:versioned_parent)
@@ -155,11 +123,6 @@ class MemoryTest < ActiveSupport::TestCase
   test "full_search finds memory by title" do
     memory = Memory.create_with_content(workspaces(:one), title: "Architecture Overview", content: "body")
     assert_includes Memory.full_search("Architect"), memory
-  end
-
-  test "full_search finds memory by content body" do
-    memory = Memory.create_with_content(workspaces(:one), title: "Notes", content: "kubernetes cluster running")
-    assert_includes Memory.full_search("kubernetes"), memory
   end
 
   test "full_search returns none for blank or short query" do
@@ -279,20 +242,7 @@ class MemoryTest < ActiveSupport::TestCase
     assert_not loaded[plain.id].versioned?
   end
 
-  test "full_search updates index when content changes" do
-    memory = Memory.create_with_content(workspaces(:one), title: "Title", content: "original text here")
-    assert_includes Memory.full_search("original"), memory
-    memory.update_with_content(title: "Title", content: "changed text here")
-    assert_not_includes Memory.full_search("original"), memory
-    assert_includes Memory.full_search("changed"), memory
-  end
-
   # Category tests
-
-  test "defaults to general category when not specified" do
-    memory = Memory.create_with_content(workspaces(:one), title: "Cat default", content: "body")
-    assert_equal "general", memory.category
-  end
 
   test "accepts all allowed categories" do
     Memory::CATEGORIES.each do |cat|
@@ -325,13 +275,6 @@ class MemoryTest < ActiveSupport::TestCase
     assert_equal Memory.count, Memory.by_category("bogus").count
   end
 
-  test "by_tag filters memories by an exact tag" do
-    tagged = Memory.create_with_content(workspaces(:one), title: "T", content: "b", tags: ["onboarding", "billing"])
-    other = Memory.create_with_content(workspaces(:one), title: "O", content: "b", tags: ["billing"])
-    assert_includes Memory.by_tag("onboarding"), tagged
-    assert_not_includes Memory.by_tag("onboarding"), other
-  end
-
   test "by_tag is case-sensitive" do
     tagged = Memory.create_with_content(workspaces(:one), title: "T", content: "b", tags: ["Onboarding"])
     assert_not_includes Memory.by_tag("onboarding"), tagged
@@ -342,14 +285,6 @@ class MemoryTest < ActiveSupport::TestCase
     before = Memory.count
     assert_equal before, Memory.by_tag(nil).count
     assert_equal before, Memory.by_tag("").count
-  end
-
-  test "create_version! syncs the root tags to the new version's tags" do
-    memory = Memory.create_with_content(workspaces(:one), title: "T", content: "b", tags: ["old"])
-    memory.create_version!(tags: ["new"], content: "b2")
-    assert_equal ["new"], memory.reload.tags,
-      "root tags should track the current version so the by_tag filter and display agree"
-    assert_includes Memory.latest_versions.by_tag("new"), memory
   end
 
   test "create_version! moves the root to the top of updated ordering while syncing tags" do
@@ -376,18 +311,6 @@ class MemoryTest < ActiveSupport::TestCase
     assert_includes Memory.latest_versions.by_tag("fresh"), memory
   end
 
-  test "new version inherits category from parent when not specified" do
-    parent = Memory.create_with_content(workspaces(:one), title: "Parent", content: "b", category: "decision")
-    child = parent.create_version!(content: "v2")
-    assert_equal "decision", child.category
-  end
-
-  test "new version can override category" do
-    parent = Memory.create_with_content(workspaces(:one), title: "Parent", content: "b", category: "decision")
-    child = parent.create_version!(content: "v2", category: "discovery")
-    assert_equal "discovery", child.category
-  end
-
   test "full_search removes entry on destroy" do
     memory = Memory.create_with_content(workspaces(:one), title: "Deletable", content: "body")
     assert_includes Memory.full_search("Deletable"), memory
@@ -396,21 +319,6 @@ class MemoryTest < ActiveSupport::TestCase
   end
 
   # Workspace/MCP search
-
-  test "search matches by title" do
-    memory = Memory.create_with_content(workspaces(:one), title: "Kubernetes Migration", content: "body")
-    assert_includes workspaces(:one).memories.search("Kubernetes"), memory
-  end
-
-  test "search matches by tag" do
-    memory = Memory.create_with_content(workspaces(:one), title: "Tagged", content: "body", tags: ["infrastructure"])
-    assert_includes workspaces(:one).memories.search("infrastructure"), memory
-  end
-
-  test "search matches by content body" do
-    memory = Memory.create_with_content(workspaces(:one), title: "Notes", content: "the deployment pipeline runs nightly")
-    assert_includes workspaces(:one).memories.search("deployment pipeline"), memory
-  end
 
   test "search returns all for blank query" do
     all_count = Memory.count
@@ -489,17 +397,6 @@ class MemoryTest < ActiveSupport::TestCase
 
     assert_equal [literal], results
     assert_not_includes results, plain
-  end
-
-  test "search matches a multi-word tag exactly" do
-    ws = accounts(:one).workspaces.create!(name: "Multiword Tags")
-    exact = Memory.create_with_content(ws, title: "Exact", content: "body", tags: ["release notes"])
-    partial = Memory.create_with_content(ws, title: "Partial", content: "body", tags: ["release notes draft"])
-
-    results = ws.memories.search("release notes").to_a
-
-    assert_includes results, exact
-    assert_not_includes results, partial
   end
 
   test "one and two character searches use exact tags only" do

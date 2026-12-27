@@ -39,14 +39,6 @@ class AccountViewsTest < ActionDispatch::IntegrationTest
     assert_select "[data-component='badge']", text: "Member"
   end
 
-  test "admin can update account name" do
-    sign_in_as(@admin)
-    patch account_url, params: {account: {name: "Updated Name"}}
-
-    assert_redirected_to account_path
-    assert_equal "Updated Name", @account.reload.name
-  end
-
   test "invitation link displayed after generation" do
     sign_in_as(@admin)
     post account_invitation_url

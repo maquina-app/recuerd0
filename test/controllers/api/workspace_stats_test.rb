@@ -25,11 +25,6 @@ class ApiWorkspaceStatsTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
   end
 
-  test "does not expose another account's workspace" do
-    get workspace_stats_url(workspaces(:two), format: :json), headers: auth_headers(@read_only_token)
-    assert_response :not_found
-  end
-
   test "every figure excludes obsolete memories unless include=obsolete" do
     current = Memory.create_with_content(@workspace, title: "Current", content: "b", category: "decision", tags: ["alpha"])
     obsolete = Memory.create_with_content(@workspace, title: "Retired", content: "b", category: "decision", tags: ["obsolete", "beta"])

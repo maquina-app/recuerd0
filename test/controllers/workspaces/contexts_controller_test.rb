@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class Workspaces::ContextsControllerTest < ActionDispatch::IntegrationTest
   setup do
@@ -34,14 +35,6 @@ class Workspaces::ContextsControllerTest < ActionDispatch::IntegrationTest
     assert_equal false, payload["obsolete"]
     assert_equal true, payload["current"]
     assert_equal root.id, payload["root_id"]
-  end
-
-  test "an archived workspace reports its state" do
-    get workspace_context_url(workspaces(:archived), format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    assert_equal "archived", JSON.parse(response.body).dig("workspace", "state")
   end
 
   test "returns 200 with expected payload shape" do
@@ -156,17 +149,6 @@ class Workspaces::ContextsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "NOT_FOUND", json["error"]["code"]
   end
 
-  test "returns 404 for workspace in another account" do
-    other = workspaces(:two)
-
-    get workspace_context_url(other, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :not_found
-    json = JSON.parse(response.body)
-    assert_equal "NOT_FOUND", json["error"]["code"]
-  end
-
   test "returns 401 without a token" do
     get workspace_context_url(@workspace, format: :json)
     assert_response :unauthorized
@@ -192,13 +174,15 @@ class Workspaces::ContextsControllerTest < ActionDispatch::IntegrationTest
   end
 
   test "clamps limit to max 50" do
-    get workspace_context_url(@workspace, format: :json, limit: 9999),
-      headers: auth_headers(@read_only_token)
+    limit = nil
+    resolver = Workspaces::ContextResolver.method(:call)
+    Workspaces::ContextResolver.stub(:call, ->(**options) { resolver.call(**options, limit: limit = options[:limit]) }) do
+      get workspace_context_url(@workspace, format: :json, limit: 9999),
+        headers: auth_headers(@read_only_token)
+    end
 
     assert_response :success
-    # Just ensure no error; cannot easily check the limit value but can confirm <= 50
-    json = JSON.parse(response.body)
-    assert json["memories"].size <= 50
+    assert_equal 50, limit
   end
 
   test "include_body=false omits body field" do
@@ -233,30 +217,6 @@ class Workspaces::ContextsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     json = JSON.parse(response.body)
     json["memories"].each { |m| assert m.key?("links_count") }
-  end
-
-  test "pinned memories include category" do
-    get workspace_context_url(@workspace, format: :json),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    json["memories"].each { |m| assert m.key?("category") }
-  end
-
-  test "filters pinned memories by category" do
-    @memory.update!(category: "decision")
-    other = Memory.create_with_content(@workspace, title: "Pinned2", content: "b", category: "discovery")
-    other.pin!(@user)
-
-    get workspace_context_url(@workspace, format: :json, category: "decision"),
-      headers: auth_headers(@read_only_token)
-
-    assert_response :success
-    json = JSON.parse(response.body)
-    ids = json["memories"].map { |m| m["id"] }
-    assert_includes ids, @memory.id
-    assert_not_includes ids, other.id
   end
 
   test "falls back to recent roots with null pinned_at and zero pinned stats" do

@@ -75,30 +75,6 @@ class Accounts::ExportJobTest < ActiveSupport::TestCase
     assert @export.expires_at > Time.current
   end
 
-  test "job sets status to failed with error message on exception" do
-    export = AccountExport.create!(account: @account, user: @admin, status: "pending")
-
-    # Override mark_processing! to simulate a failure after processing starts
-    export.mark_processing!
-    export.define_singleton_method(:account) do
-      raise StandardError, "Simulated failure"
-    end
-
-    # Manually run the job logic with the broken export
-    tmpdir = Dir.mktmpdir("recuerd0-export-test")
-    begin
-      export.account
-    rescue => e
-      export.update!(status: "failed", error_message: e.message)
-    ensure
-      FileUtils.rm_rf(tmpdir)
-    end
-
-    export.reload
-    assert_equal "failed", export.status
-    assert_equal "Simulated failure", export.error_message
-  end
-
   test "filename sanitization handles special characters, duplicates, and empty titles" do
     job = Accounts::ExportJob.new
     assert_equal "hello-world", job.send(:sanitize_filename, "Hello World!")

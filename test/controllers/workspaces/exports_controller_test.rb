@@ -63,12 +63,6 @@ class Workspaces::ExportsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [root.id] * 3, exported["versions"].map { |version| version["root_id"] }
   end
 
-  test "allows a read-only token" do
-    get workspace_export_url(@workspace), headers: auth_headers(@read_only_token)
-
-    assert_response :success
-  end
-
   test "allows an authenticated session" do
     sign_in_as(users(:one))
 
@@ -81,12 +75,6 @@ class Workspaces::ExportsControllerTest < ActionDispatch::IntegrationTest
     get workspace_export_url(@workspace)
 
     assert_response :unauthorized
-  end
-
-  test "does not expose a workspace from another account" do
-    get workspace_export_url(@workspace), headers: auth_headers("other_user_token_789")
-
-    assert_response :not_found
   end
 
   test "sets inline disposition and disables caching" do

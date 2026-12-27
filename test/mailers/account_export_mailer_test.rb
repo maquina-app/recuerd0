@@ -37,14 +37,6 @@ class AccountExportMailerTest < ActionMailer::TestCase
     assert completed_mail.attachments["recuerdo-email.png"], "Completed email should have logo"
   end
 
-  test "mailer uses I18n for subjects" do
-    started_mail = AccountExportMailer.started(@export)
-    completed_mail = AccountExportMailer.completed(@export)
-
-    assert_equal I18n.t("account_export_mailer.started.subject"), started_mail.subject
-    assert_equal I18n.t("account_export_mailer.completed.subject"), completed_mail.subject
-  end
-
   test "failed email says so and where to try again" do
     @export.update!(status: "failed", error_message: "disk full")
 

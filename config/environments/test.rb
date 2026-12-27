@@ -24,6 +24,9 @@ Rails.application.configure do
   config.consider_all_requests_local = true
   config.cache_store = :null_store
 
+  # Writing the debug log costs about a quarter of the run. LOG_LEVEL=debug brings it back.
+  config.log_level = ENV.fetch("LOG_LEVEL", "warn")
+
   # Render exception templates for rescuable exceptions and raise for other exceptions.
   config.action_dispatch.show_exceptions = :rescuable
 

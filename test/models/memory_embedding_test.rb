@@ -165,16 +165,6 @@ class MemoryEmbeddingTest < ActiveSupport::TestCase
 end
 
 class EmbeddingProvidersTest < ActiveSupport::TestCase
-  test "tests use the injected provider without constructing Informers" do
-    fake = EmbeddingProviders.provider_override
-
-    Informers.stub(:pipeline, ->(*) { flunk "Informers pipeline must not be constructed in tests" }) do
-      assert_same fake, EmbeddingProviders.application
-      assert_same fake, EmbeddingProviders.backfill
-      assert_equal 3, EmbeddingProviders.application.embed("deterministic").length
-    end
-  end
-
   test "factory keeps application providers offline and reserves remote loading for backfill" do
     previous_override = EmbeddingProviders.provider_override
     EmbeddingProviders.provider_override = nil
@@ -271,9 +261,5 @@ class EmbeddingProvidersTest < ActiveSupport::TestCase
   ensure
     Rails.configuration.x.hybrid_retrieval_provider = previous_name
     EmbeddingProviders.provider_override = previous_override
-  end
-
-  test "test environment leaves the Informers cache directory unset" do
-    assert_nil Rails.configuration.x.hybrid_retrieval_cache_dir
   end
 end

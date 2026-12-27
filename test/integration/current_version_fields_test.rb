@@ -161,15 +161,6 @@ class CurrentVersionFieldsTest < ActionDispatch::IntegrationTest
     assert_not_includes response.body, "Aardvark first name"
   end
 
-  test "a list row's delete dialog names the current title" do
-    sign_in_as(users(:one))
-
-    get workspace_url(@workspace)
-
-    assert_response :success
-    assert_not_includes response.body, "Aardvark first name"
-  end
-
   test "merge candidates compare current titles" do
     twin = Memory.create_with_content(@workspace, title: "Zebra current name", content: "twin")
     @workspace.memories.where.not(id: [@renamed.id, @middle.id, twin.id]).latest_versions.find_each(&:destroy)

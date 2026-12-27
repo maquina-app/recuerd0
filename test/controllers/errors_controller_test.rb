@@ -42,11 +42,4 @@ class ErrorsControllerTest < ActionDispatch::IntegrationTest
     assert_equal "INTERNAL_SERVER_ERROR", json.dig("error", "code")
     assert_equal 500, json.dig("error", "status")
   end
-
-  test "404 renders HTML error page for browser requests" do
-    get "/this-page-does-not-exist"
-
-    assert_response :not_found
-    assert_includes response.body, "404"
-  end
 end

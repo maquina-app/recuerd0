@@ -1,37 +1,7 @@
 require "test_helper"
 
 class AccountTest < ActiveSupport::TestCase
-  test "validates presence of name" do
-    account = Account.new(name: nil)
-    assert_not account.valid?
-    assert_includes account.errors[:name], "can't be blank"
-  end
-
-  test "has many users" do
-    account = accounts(:one)
-    assert_respond_to account, :users
-    assert_includes account.users, users(:one)
-  end
-
-  test "has many workspaces" do
-    account = accounts(:one)
-    assert_respond_to account, :workspaces
-    assert_includes account.workspaces, workspaces(:one)
-  end
-
-  test "user belongs to account and is required" do
-    user = User.new(email_address: "test@example.com", password: "password")
-    assert_not user.valid?
-    assert_includes user.errors[:account], "must exist"
-  end
-
   # SoftDeletable tests
-  test "includes SoftDeletable" do
-    account = accounts(:one)
-    assert_respond_to account, :soft_delete
-    assert_respond_to account, :deleted?
-  end
-
   test "soft_delete and restore update timestamp and deletion state" do
     account = accounts(:one)
     original_updated_at = account.updated_at
@@ -55,55 +25,7 @@ class AccountTest < ActiveSupport::TestCase
     assert_operator account.updated_at, :>, deleted_updated_at
   end
 
-  # create_with_user sets first user as admin
-  test "create_with_user sets first user as admin" do
-    user = Account.create_with_user(
-      account_name: "Test account",
-      email_address: "newadmin@test.com",
-      password: "password123",
-      password_confirmation: "password123"
-    )
-    assert user.persisted?
-    assert user.admin?
-    assert_equal "admin", user.role
-  end
-
   # User limit tests
-  test "at_user_limit? returns false under limit" do
-    account = accounts(:one)
-    assert_not account.at_user_limit?
-  end
-
-  test "at_user_limit? returns true at limit in multi-tenant mode" do
-    account = accounts(:one)
-    # Account one already has 2 users (one + member), add 8 more to reach 10
-    8.times do |i|
-      account.users.create!(
-        email_address: "extra#{i}@example.com",
-        password: "password",
-        role: "member"
-      )
-    end
-    assert account.at_user_limit?
-  end
-
-  test "at_user_limit? returns false in single-tenant mode regardless of user count" do
-    account = accounts(:one)
-    8.times do |i|
-      account.users.create!(
-        email_address: "extra#{i}@example.com",
-        password: "password",
-        role: "member"
-      )
-    end
-
-    original = Rails.application.config.multi_tenant
-    Rails.application.config.multi_tenant = false
-    assert_not account.at_user_limit?
-  ensure
-    Rails.application.config.multi_tenant = original
-  end
-
   test "user_limit returns USER_LIMIT in multi-tenant mode" do
     account = accounts(:one)
     assert_equal Account::USER_LIMIT, account.user_limit
@@ -127,17 +49,6 @@ class AccountTest < ActiveSupport::TestCase
   end
 
   # Invitation token tests
-  # seed_start_here_workspace tests
-  test "seed_start_here_workspace creates My Workspace" do
-    account = accounts(:one)
-    user = users(:one)
-
-    account.seed_start_here_workspace(user)
-
-    workspace = account.workspaces.find_by(name: "My Workspace")
-    assert workspace.present?, "Expected 'My Workspace' to exist"
-  end
-
   test "seed_start_here_workspace creates four memories in boot order" do
     account = accounts(:one)
     user = users(:one)

@@ -14,6 +14,8 @@ class PasswordsMailerTest < ActionMailer::TestCase
 
   test "reset email contains reset link and security note" do
     assert_match "Reset your password", @email.html_part.body.to_s
+    assert_match %r{href="https?://[^"]+/passwords/[^"/]+/edit"}, @email.html_part.body.to_s
+    assert_match %r{https?://\S+/passwords/[^\s/]+/edit}, @email.text_part.body.to_s
     assert_match "15 minutes", @email.html_part.body.to_s
     assert_match "didn't request", @email.html_part.body.to_s
   end
