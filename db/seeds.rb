@@ -1,3 +1,8 @@
+# Demo data for development and tests only. The container's db:prepare runs this file
+# whenever the database is new, and a deployed instance must start with no account: the
+# first visit goes to FirstRunController, which creates the admin.
+return unless Rails.env.local?
+
 # Create or find demo account and user
 account = Account.find_or_create_by!(name: "demo")
 user = User.find_or_create_by!(email_address: "demo@recuerd0.com") do |u|
