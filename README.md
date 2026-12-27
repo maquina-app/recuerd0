@@ -24,7 +24,7 @@ Use it to build a persistent knowledge base from your interactions with LLMs -- 
 
 | Component | Technology |
 |-----------|-----------|
-| Language | Ruby 4.0 |
+| Language | Ruby 4.1 |
 | Framework | Rails 8.1 |
 | Database | SQLite (all four: primary, cache, queue, cable) |
 | Frontend | Hotwire (Turbo + Stimulus) |
@@ -55,7 +55,7 @@ For full configuration -- SSL, SMTP, multi-tenant mode, Docker Compose, and envi
 
 ## Development Setup
 
-Prerequisites: Ruby 4.0
+Prerequisites: Ruby 4.1
 
 ```bash
 bin/setup    # Install dependencies, prepare databases

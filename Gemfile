@@ -47,6 +47,9 @@ gem "rouge", "~> 4.5"
 gem "pagy", "~> 9.3"
 gem "maquina-components", "~> 0.7"
 gem "informers", "~> 1.3"
+# informers' dependency. 0.7.0 doesn't compile on Ruby 4.1 and this commit does: drop the line once a
+# later release is out [https://github.com/ankane/tokenizers-ruby/issues/38]
+gem "tokenizers", github: "ankane/tokenizers-ruby", ref: "89817b53"
 gem "rubyzip", "~> 3.0", require: "zip"
 
 group :development, :test do
