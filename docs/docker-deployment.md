@@ -109,6 +109,8 @@ If not set, it defaults to `recuerd0.ai`.
 
 By default, Recuerd0 runs in **single-tenant mode**: no public registration, no marketing pages. On first visit, you'll be guided through creating the initial account. After that, only login is available.
 
+> **Note:** Images built before December 27, 2026 created a demo admin, `demo@recuerd0.com`, with a public password, and skipped this setup. If your instance has that user, sign in as it and change its password from your Profile right away, or start over with an empty volume if you have no data to keep.
+
 To enable **multi-tenant mode** with public registration:
 
 ```
